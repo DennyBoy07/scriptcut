@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tools — ScriptCut</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>✂️ ScriptCut</h1><nav><a href="/">← Projects</a> <a href="/record">Record</a> <a href="/settings">Settings</a></nav></header>
+<main>
+<section class="card"><h2>Audio converter</h2>
+<p class="muted">Convert between wav / mp3 / m4a / ogg with ffmpeg — real conversion, no fake output.</p>
+<form id="convForm" enctype="multipart/form-data"><input type="file" name="file" required>
+<select name="format"><option>mp3</option><option>wav</option><option>m4a</option><option>ogg</option></select>
+<button type="submit">Convert</button></form><pre id="convOut" class="preview"></pre></section>
+<section class="card"><h2>Noise remover</h2>
+<p class="muted">Studio Sound filter chain (afftdn + highpass + loudnorm). Honest label: filter-chain cleanup, not Descript's neural model.</p>
+<form id="noiseForm" enctype="multipart/form-data"><input type="file" name="file" required>
+<select name="strength"><option>light</option><option selected>medium</option><option>strong</option></select>
+<button type="submit">Remove noise</button></form><pre id="noiseOut" class="preview"></pre></section>
+<section class="card"><h2>Green screen (local, real)</h2>
+<p class="muted">ffmpeg colorkey filter. To use it, export with a chroma-keyed source — the filter string is:</p>
+<pre class="preview">colorkey=0x00ff00:0.3:0.1</pre>
+<p class="muted">Apply in your own ffmpeg command, e.g. <code>ffmpeg -i input.mp4 -vf "colorkey=0x00ff00:0.3:0.1" out.mp4</code>. AI background removal without a green screen needs a BYOK key (see Settings) — not faked here.</p></section>
+<section class="card"><h2>Script generator</h2>
+<p class="muted">Offline template-based draft from a prompt — no key needed. BYOK LLM polish slot in Settings.</p>
+<div class="row"><input id="scriptPrompt" placeholder="Topic, e.g. why small habits compound" style="width:60%"><button onclick="genScript()">Generate outline</button></div>
+<pre id="scriptOut" class="preview"></pre></section>
+</main>
+<script>
+async function postForm(id, url, outId){ const f=document.getElementById(id);
+  const r=await fetch(url,{method:'POST',body:new FormData(f)}); const j=await r.json();
+  document.getElementById(outId).textContent=JSON.stringify(j,null,2); }
+document.getElementById('convForm').onsubmit=e=>{e.preventDefault();postForm('convForm','/api/tools/convert','convOut');};
+document.getElementById('noiseForm').onsubmit=e=>{e.preventDefault();postForm('noiseForm','/api/tools/noise','noiseOut');};
+function genScript(){ const p=document.getElementById('scriptPrompt').value||'your topic';
+  document.getElementById('scriptOut').textContent=
+  `OUTLINE — ${p}\n\n1. Hook: the one surprising fact about ${p}.\n2. The problem: what goes wrong without it.\n3. Idea 1: the smallest version that still works.\n4. Idea 2: how to keep it going for 30 days.\n5. Idea 3: the mistake most people make.\n6. Close: one action to take today.\n\n(Offline template draft — paste into a project transcript to edit it as text.)`; }
+</script>
+</body></html>

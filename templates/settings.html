@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings — ScriptCut</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>✂️ ScriptCut</h1><nav><a href="/">← Projects</a> <a href="/record">Record</a> <a href="/tools">Tools</a></nav></header>
+<main><section class="card"><h2>Settings &amp; BYOK keys</h2>
+<p class="muted">Keys are stored locally in this app's SQLite database only, never in code, never sent anywhere except to the provider you choose when you run a BYOK feature. Leave blank to stay fully offline.</p>
+<form method="post">
+<label>ElevenLabs API key (voice clone / Regenerate)<input name="elevenlabs_key" value="{{settings.elevenlabs_key or ''}}" placeholder="sk_…"></label>
+<label>OpenAI API key (Underlord BYOK + LLM polish)<input name="openai_key" value="{{settings.openai_key or ''}}" placeholder="sk-…"></label>
+<label>Claude API key (Underlord model picker)<input name="claude_key" value="{{settings.claude_key or ''}}"></label>
+<label>Gemini API key (Underlord model picker)<input name="gemini_key" value="{{settings.gemini_key or ''}}"></label>
+<label>Pexels API key (B-roll stock)<input name="pexels_key" value="{{settings.pexels_key or ''}}"></label>
+<label>DeepFilterNet (local neural Studio Sound) — set to <code>enabled</code> once installed<input name="deepfilternet" value="{{settings.deepfilternet or ''}}" placeholder="not installed"></label>
+<label>Filler-word list (comma separated)<input name="filler_list" value="{{settings.filler_list or ''}}" placeholder="um, uh, like, you know, er, hmm"></label>
+<label>Custom vocabulary (one <code>wrong=right</code> per line)<textarea name="vocab" rows="4">{{settings.vocab or ''}}</textarea></label>
+<button type="submit">Save settings</button></form>
+<h3>Underlord skills (saved slash commands)</h3>
+<ul>{% for k,v in skills.items() %}<li><code>{{k}}</code> — {{v}}</li>{% endfor %}</ul>
+<h3>Honest partials — what needs a key or a model</h3>
+<ul>
+<li>Eye Contact, Studio Lighting, custom avatars, Veo / Nano Banana / Seedance media generation, AI voice+avatar pairing: BYOK only (no key → UI + workflow only, no fake output).</li>
+<li>Translation &amp; dubbing (30+ languages): BYOK only. Subtitle translation is never done by a dictionary — that would not be real translation.</li>
+<li>Regenerate video / lip-sync: needs a voice backend + a lip-sync model; queued until available.</li>
+<li>Real-time co-editing: local comments + share links + .scriptcut files instead (CRDT sync is a hosted service in the original).</li>
+<li>Cloud project sync / 4K cloud export: local-first by design; export renders at source resolution.</li>
+</ul></section></main>
+</body></html>

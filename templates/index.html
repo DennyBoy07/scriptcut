@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScriptCut — free transcript-based video &amp; audio editor</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>✂️ ScriptCut</h1><p class="tag">Edit video &amp; audio by editing the transcript — free, local, unlimited.</p>
+<nav><a href="/">Projects</a> <a href="/record">Record</a> <a href="/tools">Tools</a> <a href="/settings">Settings</a></nav></header>
+<main>
+<section class="card">
+<h2>New project</h2>
+<form action="/project/new" method="post">
+<input name="name" placeholder="Project name" required>
+<select name="template">{% for slug,label,desc in templates %}<option value="{{slug}}">{{label}} — {{desc}}</option>{% endfor %}</select>
+<select name="workspace">{% for w in workspaces %}<option>{{w.name}}</option>{% endfor %}</select>
+<button type="submit">Create project</button>
+</form>
+<p class="muted">6 templates: Podcast, YouTube Talking Head, Tutorial / Screen Share, Interview, Short-form Clip, Audio-only.</p>
+</section>
+
+<section class="card">
+<h2>Projects ({{projects|length}}) — media hours used: {{hours}} / unlimited</h2>
+{% if projects %}<ul class="plist">
+{% for p in projects %}<li>
+<a href="/project/{{p.id}}"><strong>{{p.name}}</strong></a>
+<span class="muted">{{p.template}} · {{p.workspace}} · {{p.duration|round(1)}}s · engine: {{p.engine}}</span>
+<form action="/project/{{p.id}}/delete" method="post" style="display:inline" onsubmit="return confirm('Delete this project?')"><button class="danger">Delete</button></form>
+</li>{% endfor %}</ul>
+{% else %}<p class="muted">No projects yet — the demo project appears on first load.</p>{% endif %}
+</section>
+
+<section class="card">
+<h2>Import a project</h2>
+<form action="/project/import" method="post" enctype="multipart/form-data">
+<input type="file" name="file" accept=".scriptcut,.json" required><button type="submit">Import .scriptcut</button>
+</form>
+<p class="muted">ScriptCut is an unofficial free clone of Descript, not affiliated with it. Free by default: unlimited media hours, no watermark, no credit meter.</p>
+</section>
+</main>
+<script src="/static/app.js"></script>
+</body></html>

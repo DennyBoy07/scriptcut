@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guest recording — ScriptCut</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>✂️ ScriptCut — Guest track</h1></header>
+<main><section class="card"><h2>Guest recording (token {{token}})</h2>
+<p class="muted">You are recording a second track for a remote session. Your recording stays in your browser until you download it.</p>
+<video id="preview" autoplay muted playsinline style="width:100%;max-width:640px;background:#000"></video>
+<div class="row"><button onclick="start()">Start camera</button><button onclick="stopRec()" id="stopBtn" disabled>Stop &amp; download track</button></div>
+<p id="st" class="muted"></p></section></main>
+<script>
+let stream, rec, chunks=[];
+async function start(){ stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  document.getElementById('preview').srcObject=stream; chunks=[];
+  rec=new MediaRecorder(stream); rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+    a.download='scriptcut-guest-track.webm'; a.click(); document.getElementById('st').textContent='Track downloaded — send it to the host to add as a second track.'; };
+  rec.start(); document.getElementById('stopBtn').disabled=false; }
+function stopRec(){ rec.stop(); stream.getTracks().forEach(t=>t.stop()); }
+</script>
+</body></html>

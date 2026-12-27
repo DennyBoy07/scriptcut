@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{project.name}} — ScriptCut</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>✂️ ScriptCut</h1><nav><a href="/">← Projects</a> <a href="/record">Record</a> <a href="/tools">Tools</a> <a href="/settings">Settings</a></nav></header>
+<main>
+<h2>{{project.name}} <span class="muted">({{project.template}} · {{project.duration|round(1)}}s · engine: {{project.engine}})</span></h2>
+{% if project.media_path %}
+<audio id="media" controls src="/media/{{project.id}}" style="width:100%"></audio>
+{% else %}<p class="warn">No media yet — upload audio/video below, then transcribe.</p>{% endif %}
+
+<div class="grid">
+<div class="card">
+<h3>Transcript — click a word to select it; double-click to correct it</h3>
+<p class="muted">Engine: <strong>{{project.engine}}</strong>. {% if project.engine=='manual' %}Manual transcript — timings distributed evenly; click any word, then "Set timing" to adjust.{% endif %} Kept: <span id="kept">{{ed.text()|length}} chars</span> · EDL ranges: <span id="edlcount">{{ed.edl()|length}}</span></p>
+<div id="transcript" class="transcript">{% for w in ed.words %}<span class="word{% if not w.kept %} deleted{% endif %}{% if w.filler %} filler{% endif %}" data-i="{{loop.index0}}" data-start="{{w.start}}" data-end="{{w.end}}" title="{{w.speaker}} · {{w.start}}–{{w.end}}s">{{w.w}}</span> {% endfor %}</div>
+<div class="row">
+<button onclick="selAction('delete')">Delete selected</button>
+<button onclick="selAction('restore')">Restore selected</button>
+<button onclick="doUndo()">Undo (Ctrl+Z)</button>
+<button onclick="doRedo()">Redo (Ctrl+Shift+Z)</button>
+<input id="correctText" placeholder="Correct selected word…"><button onclick="correctSelected()">Correct</button>
+</div>
+<div class="row">
+<input id="findText" placeholder="Find"><input id="replaceText" placeholder="Replace with"><button onclick="findReplace()">Find &amp; replace</button>
+</div>
+<div class="row">
+<input id="timeStart" type="number" step="0.1" placeholder="start s"><input id="timeEnd" type="number" step="0.1" placeholder="end s"><button onclick="setTiming()">Set timing of selected word</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Upload &amp; transcribe</h3>
+<form id="uploadForm" enctype="multipart/form-data"><input type="file" name="file" required><button type="submit">Upload media / SRT / VTT</button></form>
+<form id="transcribeForm"><select name="source">
+<option value="manual">Manual transcript (paste text)</option>
+<option value="srt">SRT import</option><option value="vtt">VTT import</option>
+<option value="faster-whisper">faster-whisper (only if installed)</option></select>
+<textarea name="text" rows="3" placeholder="Paste transcript text here (manual mode)…"></textarea>
+<button type="submit">Transcribe</button></form>
+<p class="muted">Available engines: {{engines|join(', ')}}. faster-whisper is used only if installed — never claimed otherwise.</p>
+
+<h3>Cleanup — review before apply</h3>
+<div class="row"><button onclick="previewTool('fillers')">Preview filler words</button><button onclick="applyTool('fillers')">Remove fillers</button></div>
+<div class="row"><button onclick="previewTool('silences')">Preview silences (&gt;1s)</button><button onclick="applyTool('silences')">Remove silences</button></div>
+<div class="row"><button onclick="previewTool('retakes')">Preview retakes</button><button onclick="applyTool('retakes')">Remove retakes</button></div>
+<div class="row"><button onclick="applyTool('rough_cut')">Rough cut (all three)</button></div>
+<pre id="preview" class="preview">Previews appear here.</pre>
+
+<h3>Studio Sound</h3>
+<p class="muted">One-click filter-chain cleanup (afftdn + highpass + loudnorm) applied on export — honest label: filter chain, not Descript's neural model. DeepFilterNet slot in Settings.</p>
+<label><input type="checkbox" id="studioSound"> Apply Studio Sound on export</label>
+<label><input type="checkbox" id="burnCaptions"> Burn captions into export</label>
+<label><input type="checkbox" id="smoothCuts" checked> Smooth jump cuts (short audio fade at each cut)</label>
+<select id="preset"><option value="">16:9 (as recorded)</option><option value="9:16">9:16 vertical clip</option><option value="1:1">1:1 square</option></select>
+<button onclick="doExport()">Export MP4</button>
+<button onclick="doExportAudio()">Export MP3</button>
+<pre id="exportLog" class="preview"></pre>
+<p class="muted"><a href="/project/{{project.id}}/thumbnail">Download YouTube thumbnail (1280×720, generated)</a> · B-roll placeholder cards: <a href="/api/broll/city-skyline">city-skyline</a> · <a href="/api/broll/money">money</a></p>
+<p class="muted">Also: <a href="/project/{{project.id}}/export/fcp">FCP XML</a> · <a href="/project/{{project.id}}/export/premiere">Premiere XML</a> · <a href="/project/{{project.id}}/export/aaf">AAF-style EDL</a> · <a href="/project/{{project.id}}/export/json">Project JSON</a> · <a href="/project/{{project.id}}/export-scriptcut">.scriptcut file</a> · <a href="/project/{{project.id}}/captions/srt">Captions SRT</a> · <a href="/project/{{project.id}}/captions/vtt">VTT</a></p>
+
+<h3>Regenerate (voice clone)</h3>
+<p class="muted">System TTS available: {{tts.backend or 'none'}}. ElevenLabs / XTTS slots in Settings. No backend → request is queued, never faked.</p>
+<div class="row"><input id="regenText" placeholder="Type the corrected line…"><button onclick="regenerate()">Regenerate selected word's line</button></div>
+<pre id="regenLog" class="preview">{% for r in voice_reqs %}{{r.status}}: {{r.text}} — {{r.message}}
+{% endfor %}</pre>
+</div>
+</div>
+
+<div class="grid">
+<div class="card"><h3>Chapters</h3><button onclick="autoChapters()">Auto chapters</button>
+<ul>{% for c in chapters %}<li>{{c.start|round(1)}}s — {{c.title}}</li>{% endfor %}</ul></div>
+<div class="card"><h3>Clips — best moments</h3><ul>{% for c in clips %}<li><strong>{{c.score}}/100</strong> {{c.start}}–{{c.end}}s — {{c.text[:90]}}… <span class="muted">({{c.reasons|join(', ')}})</span></li>{% endfor %}</ul></div>
+<div class="card"><h3>Captions</h3><button onclick="genCaptions()">Generate captions</button>
+<ul>{% for b in captions %}<li>{{b.start|round(1)}}–{{b.end|round(1)}}s: {{b.text}}</li>{% endfor %}</ul></div>
+<div class="card"><h3>Comments (timestamp-anchored)</h3>
+<ul>{% for c in comments %}<li>{{c.at_time}}s <strong>{{c.author}}</strong>: {{c.text}}</li>{% endfor %}</ul>
+<div class="row"><input id="cAuthor" placeholder="Name" value="Denny"><input id="cTime" type="number" step="0.1" placeholder="time s"><input id="cText" placeholder="Comment…"><button onclick="addComment()">Add</button></div></div>
+</div>
+
+<div class="grid">
+<div class="card"><h3>Underlord — AI co-editor</h3>
+<p class="muted">Offline rule-based agent works with no key. BYOK LLM mode uses your key from Settings.</p>
+<input id="underlordText" placeholder="e.g. clean this up and find the best clips" style="width:70%">
+<select id="underlordMode"><option value="offline">Offline agent</option><option value="byok">BYOK LLM</option></select>
+<button onclick="askUnderlord()">Run</button>
+<div class="row">{% for s,desc in [('/podcast-cleanup','/podcast-cleanup'),('/rough-cut','/rough-cut'),('/shorts-ready','/shorts-ready'),('/publish-pack','/publish-pack')] %}<button onclick="runSkill('{{s}}')">{{s}}</button>{% endfor %}</div>
+<pre id="underlordOut" class="preview"></pre></div>
+<div class="card"><h3>Publish text</h3><button onclick="publishText()">Generate description, show notes &amp; social posts</button><pre id="publishOut" class="preview"></pre></div>
+<div class="card"><h3>Scenes &amp; layouts</h3>
+<p class="muted">Layouts: speaker full-screen, screen-share, split, B-roll, title card. Saved per project.</p>
+<div class="row"><select id="sceneLayout"><option>speaker</option><option>screen-share</option><option>split</option><option>b-roll</option><option>title-card</option></select><input id="sceneStart" type="number" step="0.1" placeholder="start s"><button onclick="addScene()">Add scene</button></div>
+<ul id="sceneList">{% for s in scenes %}<li>{{s.start}}s — {{s.layout}}</li>{% endfor %}</ul>
+<p class="muted">Refine (honest partials): Eye Contact, Studio Lighting, custom avatars, AI media generation (Veo / Nano Banana / Seedance), translation &amp; dubbing — UI + BYOK key slots in Settings; subtitle translation and dubbing are BYOK-only. Green Screen works locally via ffmpeg colorkey — see Tools.</p>
+</div></div>
+</main>
+<script>const PID={{project.id}};</script>
+<script src="/static/app.js"></script>
+</body></html>

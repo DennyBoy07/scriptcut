@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Record — ScriptCut</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><h1>✂️ ScriptCut</h1><nav><a href="/">← Projects</a> <a href="/tools">Tools</a> <a href="/settings">Settings</a></nav></header>
+<main>
+<section class="card"><h2>Record — camera + screen (browser MediaRecorder, local)</h2>
+<p class="muted">Local browser recording, saved as webm — not cloud 4K. After recording, download the file and upload it to a project.</p>
+<video id="preview" autoplay muted playsinline style="width:100%;max-width:640px;background:#000"></video>
+<div class="row">
+<button onclick="startCam()">Camera</button>
+<button onclick="startScreen()">Screen + camera</button>
+<button onclick="stopRec()" id="stopBtn" disabled>Stop &amp; download</button>
+</div>
+<p id="recStatus" class="muted"></p>
+<h3>Rooms-style remote recording</h3>
+<p class="muted">Share a guest link; the guest records a second track in their browser and uploads it as a separate track. Local multitrack, no cloud.</p>
+<div class="row"><input id="guestLink" readonly value="" style="width:60%"><button onclick="makeGuestLink()">Create guest link</button></div>
+</section>
+</main>
+<script>
+let stream, rec, chunks=[];
+async function startCam(){ stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true}); go(stream); }
+async function startScreen(){
+  const screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+  const cam=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  stream=new MediaStream([...screen.getVideoTracks(),...cam.getAudioTracks()]); go(stream);
+}
+function go(s){ document.getElementById('preview').srcObject=s; chunks=[];
+  rec=new MediaRecorder(s); rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{ const blob=new Blob(chunks,{type:'video/webm'}); const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='scriptcut-recording.webm'; a.click();
+    document.getElementById('recStatus').textContent='Saved recording.webm — upload it to a project to edit it.'; };
+  rec.start(); document.getElementById('stopBtn').disabled=false; document.getElementById('recStatus').textContent='Recording…'; }
+function stopRec(){ rec.stop(); stream.getTracks().forEach(t=>t.stop()); document.getElementById('stopBtn').disabled=true; }
+function makeGuestLink(){ const t=Math.random().toString(36).slice(2,10);
+  document.getElementById('guestLink').value=location.origin+'/record/guest/'+t; }
+</script>
+</body></html>
